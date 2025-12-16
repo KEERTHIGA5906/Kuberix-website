@@ -1,0 +1,293 @@
+import { useState, useEffect } from 'react';
+import { Navigation } from './components/Navigation';
+import { LoginScreen } from './components/LoginScreen';
+import { Dashboard } from './components/Dashboard';
+import { AddExpense } from './components/AddExpense';
+import { ExpenseList } from './components/ExpenseList';
+import { AlertsScreen } from './components/AlertsScreen';
+import { SettingsScreen } from './components/SettingsScreen';
+import { Onboarding } from './components/Onboarding';
+import { WelcomeGuide } from './components/WelcomeGuide';
+
+export interface User {
+  name: string;
+  email: string;
+}
+
+export interface Expense {
+  id: string;
+  amount: number;
+  category: string;
+  description: string;
+  date: string;
+  paymentMethod: string;
+}
+
+export interface AppSettings {
+  savingsLimit: number;
+  currency: string;
+  notifications: boolean;
+}
+
+type Screen = 'login' | 'dashboard' | 'add' | 'list' | 'alerts' | 'settings' | 'onboarding';
+
+function App() {
+  const [currentScreen, setCurrentScreen] = useState<Screen>('login');
+  const [user, setUser] = useState<User | null>(null);
+  const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [settings, setSettings] = useState<AppSettings>({
+    savingsLimit: 5000,
+    currency: 'USD',
+    notifications: true,
+  });
+  const [isOnline, setIsOnline] = useState(navigator.onLine);
+  const [isDemoMode, setIsDemoMode] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [showWelcomeGuide, setShowWelcomeGuide] = useState(false);
+
+  // Load data from localStorage on mount
+  useEffect(() => {
+    const savedUser = localStorage.getItem('user');
+    const savedExpenses = localStorage.getItem('expenses');
+    const savedSettings = localStorage.getItem('settings');
+    const hasSeenWelcomeGuide = localStorage.getItem('hasSeenWelcomeGuide');
+
+    if (savedUser) {
+      setUser(JSON.parse(savedUser));
+      setCurrentScreen('dashboard');
+    }
+    if (savedExpenses) {
+      setExpenses(JSON.parse(savedExpenses));
+    }
+    if (savedSettings) {
+      setSettings(JSON.parse(savedSettings));
+    }
+    
+    // Show welcome guide only for first-time users
+    if (!hasSeenWelcomeGuide && savedUser) {
+      setShowWelcomeGuide(true);
+    }
+  }, []);
+
+  // Save data to localStorage when it changes
+  useEffect(() => {
+    if (user) {
+      localStorage.setItem('user', JSON.stringify(user));
+    }
+  }, [user]);
+
+  useEffect(() => {
+    localStorage.setItem('expenses', JSON.stringify(expenses));
+  }, [expenses]);
+
+  useEffect(() => {
+    localStorage.setItem('settings', JSON.stringify(settings));
+  }, [settings]);
+
+  // Monitor online/offline status
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
+
+  const handleLogin = (userData: User, isDemo: boolean = false) => {
+    setUser(userData);
+    setIsDemoMode(isDemo);
+    
+    // Load demo data if in demo mode
+    if (isDemo) {
+      const demoExpenses: Expense[] = [
+        {
+          id: '1',
+          amount: 1250,
+          category: 'Rent',
+          description: 'Monthly apartment rent',
+          date: new Date(2024, 11, 1).toISOString(),
+          paymentMethod: 'Bank Transfer',
+        },
+        {
+          id: '2',
+          amount: 85.50,
+          category: 'Groceries',
+          description: 'Weekly grocery shopping',
+          date: new Date(2024, 11, 5).toISOString(),
+          paymentMethod: 'Credit Card',
+        },
+        {
+          id: '3',
+          amount: 45.00,
+          category: 'Transportation',
+          description: 'Gas station',
+          date: new Date(2024, 11, 7).toISOString(),
+          paymentMethod: 'Debit Card',
+        },
+        {
+          id: '4',
+          amount: 120.00,
+          category: 'Utilities',
+          description: 'Electricity bill',
+          date: new Date(2024, 11, 10).toISOString(),
+          paymentMethod: 'Auto-pay',
+        },
+        {
+          id: '5',
+          amount: 60.00,
+          category: 'Entertainment',
+          description: 'Movie tickets and dinner',
+          date: new Date(2024, 11, 12).toISOString(),
+          paymentMethod: 'Credit Card',
+        },
+        {
+          id: '6',
+          amount: 200.00,
+          category: 'Healthcare',
+          description: 'Doctor visit co-pay',
+          date: new Date(2024, 11, 14).toISOString(),
+          paymentMethod: 'Debit Card',
+        },
+        {
+          id: '7',
+          amount: 95.00,
+          category: 'Groceries',
+          description: 'Grocery shopping',
+          date: new Date(2024, 11, 15).toISOString(),
+          paymentMethod: 'Credit Card',
+        },
+      ];
+      setExpenses(demoExpenses);
+      
+      // Show onboarding for first-time demo users
+      const hasSeenOnboarding = localStorage.getItem('hasSeenOnboarding');
+      if (!hasSeenOnboarding) {
+        setShowOnboarding(true);
+      }
+    }
+    
+    // Show welcome guide for first-time users
+    const hasSeenWelcomeGuide = localStorage.getItem('hasSeenWelcomeGuide');
+    if (!hasSeenWelcomeGuide) {
+      setTimeout(() => {
+        setShowWelcomeGuide(true);
+      }, 500);
+    }
+    
+    setCurrentScreen('dashboard');
+  };
+
+  const handleCompleteOnboarding = () => {
+    setShowOnboarding(false);
+    localStorage.setItem('hasSeenOnboarding', 'true');
+  };
+
+  const handleCloseWelcomeGuide = () => {
+    setShowWelcomeGuide(false);
+    localStorage.setItem('hasSeenWelcomeGuide', 'true');
+  };
+
+  const handleShowHelp = () => {
+    setShowWelcomeGuide(true);
+  };
+
+  const handleLogout = () => {
+    setUser(null);
+    setCurrentScreen('login');
+    setIsDemoMode(false);
+    if (isDemoMode) {
+      setExpenses([]);
+    }
+  };
+
+  const handleExitDemo = () => {
+    setIsDemoMode(false);
+    setExpenses([]);
+    handleLogout();
+  };
+
+  const handleAddExpense = (expense: Omit<Expense, 'id'>) => {
+    const newExpense: Expense = {
+      ...expense,
+      id: Date.now().toString(),
+    };
+    setExpenses([...expenses, newExpense]);
+    setCurrentScreen('list');
+  };
+
+  const handleUpdateExpense = (updatedExpense: Expense) => {
+    setExpenses(expenses.map(e => e.id === updatedExpense.id ? updatedExpense : e));
+  };
+
+  const handleDeleteExpense = (id: string) => {
+    setExpenses(expenses.filter(e => e.id !== id));
+  };
+
+  const handleUpdateSettings = (newSettings: AppSettings) => {
+    setSettings(newSettings);
+  };
+
+  if (currentScreen === 'login') {
+    return <LoginScreen onLogin={handleLogin} />;
+  }
+
+  if (!user) {
+    return <LoginScreen onLogin={handleLogin} />;
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <Navigation
+        currentScreen={currentScreen}
+        onNavigate={setCurrentScreen}
+        user={user}
+        onLogout={handleLogout}
+        isOnline={isOnline}
+        expenses={expenses}
+        settings={settings}
+        isDemoMode={isDemoMode}
+        onExitDemo={handleExitDemo}
+        onShowHelp={handleShowHelp}
+      />
+      <main className="max-w-6xl mx-auto px-4 py-8">
+        {currentScreen === 'dashboard' && (
+          <Dashboard expenses={expenses} settings={settings} isDemoMode={isDemoMode} />
+        )}
+        {currentScreen === 'add' && (
+          <AddExpense onAddExpense={handleAddExpense} settings={settings} />
+        )}
+        {currentScreen === 'list' && (
+          <ExpenseList
+            expenses={expenses}
+            onUpdateExpense={handleUpdateExpense}
+            onDeleteExpense={handleDeleteExpense}
+            settings={settings}
+          />
+        )}
+        {currentScreen === 'alerts' && (
+          <AlertsScreen expenses={expenses} settings={settings} />
+        )}
+        {currentScreen === 'settings' && (
+          <SettingsScreen settings={settings} onUpdateSettings={handleUpdateSettings} />
+        )}
+      </main>
+      
+      {/* Onboarding Overlay */}
+      {showOnboarding && isDemoMode && currentScreen === 'dashboard' && (
+        <Onboarding onComplete={handleCompleteOnboarding} />
+      )}
+      
+      {/* Welcome Guide Overlay */}
+      {showWelcomeGuide && (
+        <WelcomeGuide onClose={handleCloseWelcomeGuide} />
+      )}
+    </div>
+  );
+}
+
+export default App;
